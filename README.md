@@ -3,49 +3,59 @@
 CSCI 3110 (Algorithms and Data Structures) semester team project, MTSU, Fall 2026.
 Team: William Starks, Kyle Penton, Pau Mang, Heidtmann Oppong.
 
-An airport tower keeps a list of incoming flights and must always land the one due soonest. Flights join the list, run late or early, and get cancelled or diverted. We store that list two ways, a **sorted vector** and a **binary heap**, and measure which keeps up better as traffic grows. The data is 109,781 real flights into Atlanta (ATL) from May to August 2026.
+An airport tower keeps a list of incoming flights and must always land the one due soonest. Flights join the list, run late or early, and get cancelled or diverted. We store that list three ways, a **sorted vector**, a **binary heap with lazy deletion** and an **indexed heap**, and measure which keeps up best as traffic grows. The data is 109,781 real flights into Atlanta (ATL) from May to August 2026.
 
-## Status (November 4)
+## Status: complete
 
-| Part | State |
+All three structures pass `make test` and `./atc check`, landing all 107,500 landed flights in the order they really landed. The final benchmark, table and charts are in `results/`.
+
+| Part | Built by |
 |---|---|
-| Real data: `data/atl_arrivals.csv` | Done |
-| Loader, simulator, benchmark, tests | Done |
-| Structure A: sorted vector | Done. Passes every test and lands all 107,500 flights in the real order |
-| Structure B: heap with lazy deletion | To do (Kyle) |
-| Structure C: indexed heap, our independent research | To do (Pau) |
-| Results chart and final report | To do (Heidtmann) |
+| Real data, loader, simulator, benchmark and unit tests | William |
+| Structure A: sorted vector | William |
+| Structure B: binary heap with lazy deletion | Kyle |
+| Structure C: indexed heap, our independent research | Pau |
+| Results script, final benchmark, table and charts | Heidtmann |
 
-## Who's building what
+William came up with the project, led the team, and reviewed and merged everyone's pull requests.
 
-| Who | Builds | Files | Done when | Target date |
-|---|---|---|---|---|
-| **William** | Done: the data, loader, simulator, benchmark, tests and Structure A (sorted vector). From here: reviews and merges pull requests, and combines everyone's slides into one deck | `data/`, `scripts/prepare_data.py`, `src/` except the two heaps, `tests/` | Code done. Deck combined | Nov 29 |
-| **Kyle** | Structure B: a binary heap with lazy deletion | `src/LazyHeapQueue.h` and `.cpp` | `make test` passes for lazy-heap and `./atc check` says OK | Nov 12 |
-| **Pau** | Structure C: an indexed heap, our independent research. Then a one-page write-up of how it works and whether it beats lazy deletion on our data | `src/IndexedHeapQueue.h` and `.cpp`, and a new `docs/research-indexed-heap.md` | `make test` passes for indexed-heap and `./atc check` says OK | Heap Nov 12, write-up Nov 22 |
-| **Heidtmann** | The experiments and the final report. Writes a script that turns `results/results.csv` into a chart and a results table, then runs the final benchmark once both heaps work. Then puts the final report together from everyone's sections and submits it with the zip | A new `scripts/plot_results.py`, plus `results/` and the report | The chart and table cover all three structures at all three sizes, and the report is submitted | Chart Nov 15, report Nov 29 |
+## Results
 
-Heidtmann can start the chart script now. `results/first-run-2026-11-04-sorted-vector.csv` has the same columns `./atc bench` writes, so the script can be built on that file before the heaps are done.
+Average time in milliseconds over 5 runs per size, built with g++ -O2. Lower is better.
 
-Each of us writes the report section and makes the slides for our own part:
-- William: the application and dataset, and Structure A.
-- Kyle: Structure B.
-- Pau: the indexed heap research.
-- Heidtmann: the experiments (how we tested, the table and the chart) and the title page.
-- All of us: the conclusions.
+| Flights | Structure | Add | Delay | Remove | Land | Total |
+|---:|---|---:|---:|---:|---:|---:|
+| 1,000 | A: sorted vector | 0.080 | 0.156 | 0.006 | 0.002 | **0.245** |
+| 1,000 | B: heap, lazy deletion | 0.027 | 0.020 | <0.001 | 0.127 | **0.174** |
+| 1,000 | C: indexed heap | 0.071 | 0.018 | 0.003 | 0.095 | **0.187** |
+| 10,000 | A: sorted vector | 2.64 | 7.38 | 0.048 | 0.023 | **10.1** |
+| 10,000 | B: heap, lazy deletion | 0.280 | 0.190 | 0.001 | 1.57 | **2.04** |
+| 10,000 | C: indexed heap | 0.657 | 0.105 | 0.014 | 1.46 | **2.23** |
+| 100,000 | A: sorted vector | 415 | 1,462 | 20.4 | 0.345 | **1,898** |
+| 100,000 | B: heap, lazy deletion | 2.68 | 1.89 | 0.008 | 16.5 | **21.0** |
+| 100,000 | C: indexed heap | 9.43 | 1.66 | 0.241 | 26.0 | **37.3** |
 
-The comments at the top of `LazyHeapQueue.h` and `IndexedHeapQueue.h` describe the plan for each heap.
+Total time relative to the sorted vector (above 1 means faster than the vector):
 
-## Timeline
+| Flights | B: heap, lazy deletion | C: indexed heap |
+|---:|---:|---:|
+| 1,000 | 1.40x | 1.31x |
+| 10,000 | 4.95x | 4.51x |
+| 100,000 | 90.23x | 50.88x |
 
-| Date | What |
-|---|---|
-| **Thu Nov 5, 11:59 PM** | Progress report on Canvas. It isn't set up as a group assignment, so each of us uploads it |
-| Thu Nov 12 | Both heaps pass `make test` and `./atc check` (Kyle, Pau) |
-| Sun Nov 15 | First full benchmark with all three structures; chart script works (Heidtmann) |
-| Sun Nov 22 | Everyone's report section and slides drafted; research write-up done (Test 3 is Tue Nov 24) |
-| Sun Nov 29 | Report put together (Heidtmann), deck combined (William), one practice run of the 5-minute talk |
-| **Tue Dec 1** | Presentation in class. Submit the report and a zip of this repo (GitHub → Code → Download ZIP) by midnight. Canvas says Dec 1 and the handout says Dec 2, so we aim for Dec 1 |
+![Total run time vs. number of flights](results/total-time.png)
+
+![Time spent in each phase](results/phase-times.png)
+
+### What we found
+
+- **The heaps win as traffic grows.** At 100,000 flights the lazy-deletion heap finished in 21.0 ms and the indexed heap in 37.3 ms, against 1,898 ms for the sorted vector: 90x and 51x faster.
+- **The vector scales the way we predicted.** From 10,000 to 100,000 flights its add time grew 157x and its delay time 198x, which fits O(n) per operation and O(n²) for a whole run. Both heaps grew 10–17x for each 10x more flights.
+- **The vector still lands fastest.** Landing is a `pop_back`, so its land phase took 0.345 ms at 100,000 flights, against 16.5 ms and 26.0 ms for the two heaps.
+- **Lazy deletion beat the indexed heap at every size.** The indexed heap was slightly faster at delays (1.66 vs. 1.89 ms at 100,000 flights), but slower at adds, removes and landings. Our read: keeping its position table in sync on every swap cost more than the stale copies lazy deletion leaves behind on this data.
+- **At 1,000 flights it barely matters.** All three finish within 1.4x of each other.
+
+The raw runs are in `results/results.csv`. The first measurement, from November 4, covered the sorted vector only and is kept in `results/first-run-2026-11-04-sorted-vector.csv`.
 
 ## Getting started
 
@@ -55,13 +65,20 @@ You need g++ with C++17, make and git. On Windows, use WSL, or MinGW with the co
 git clone https://github.com/adainstarks/atc-sim.git
 cd atc-sim
 make            # builds ./atc and ./test_queues
-make test       # unit tests; an unfinished structure shows SKIP
+make test       # unit tests for all three structures
 ./atc demo      # lands the first 1,000 flights and prints the first landings
-./atc check     # each finished structure must land every flight in the real order
-./atc bench     # times each finished structure at 1,000, 10,000 and 100,000 flights
+./atc check     # each structure must land every flight in the real order
+./atc bench     # times each structure at 1,000, 10,000 and 100,000 flights
 ```
 
 Run `./atc` from the repo folder, since it reads `data/atl_arrivals.csv`.
+
+To rebuild the table and charts from a new benchmark (needs Python 3 and matplotlib):
+
+```sh
+./atc bench
+python3 scripts/plot_results.py
+```
 
 Without make:
 
@@ -69,6 +86,8 @@ Without make:
 g++ -std=c++17 -O2 -Isrc src/*.cpp -o atc
 g++ -std=c++17 -O2 -Isrc tests/test_queues.cpp src/Flight.cpp src/Simulation.cpp src/SortedVectorQueue.cpp src/LazyHeapQueue.cpp src/IndexedHeapQueue.cpp -o test_queues
 ```
+
+GitHub Actions builds the code, runs the unit tests and checks the landing order on every push.
 
 ## How the simulation works
 
@@ -99,11 +118,9 @@ Every structure is a class derived from `ArrivalQueue` in `src/ArrivalQueue.h`:
 
 Ids run from 0 to `maxFlights - 1`, the number passed to the constructor. Each id is added once. `delayFlight` and `removeFlight` are only called for flights still in the list.
 
-The unfinished functions throw `NotWrittenYet`. The tests and the benchmark skip anything that still throws, so the program builds and runs before everyone's part is done. To finish a structure, replace the throws with real code. Don't change the public functions, because the simulator, tests and benchmark all call them.
-
 ## Big-O predictions
 
-n is the number of flights in the list.
+n is the number of flights in the list. These were our predictions before the heaps were written; the results above bear them out.
 
 | Operation | A: sorted vector | B: heap with lazy deletion | C: indexed heap |
 |---|---|---|---|
@@ -112,23 +129,6 @@ n is the number of flights in the list.
 | Delay | O(n): erase and insert again | O(log n): push a new copy; the old one goes stale | O(log n): sift up or down in place |
 | Remove | O(n): `erase` shifts entries | O(1): mark it gone | O(log n) |
 | A whole run of n flights | O(n²) | O(n log n) | O(n log n) |
-
-Our prediction: the heaps win at large n, because every add and delay in the vector shifts O(n) entries. The vector stays competitive at small n and always lands fastest.
-
-## Results so far
-
-The first measurement is from November 4. It covers the sorted vector only: 5 runs per size on an Intel i5-1334U, built with g++ -O2. Times are averages in milliseconds.
-
-| Flights | Add | Delay | Remove | Land | Total |
-|---|---|---|---|---|---|
-| 1,000 | 0.075 | 0.137 | 0.006 | 0.002 | 0.219 |
-| 10,000 | 2.46 | 7.98 | 0.042 | 0.020 | 10.5 |
-| 100,000 | 325 | 1,169 | 15.7 | 0.202 | 1,510 |
-
-- **Land** grows 10× for 10× more flights. That fits O(1) per landing.
-- **Add and delay** grow 30–150× for 10× more flights. That fits O(n) per operation, or O(n²) for the whole run.
-
-The raw runs are in `results/first-run-2026-11-04-sorted-vector.csv`.
 
 ## The data
 
@@ -139,33 +139,9 @@ The data is the Bureau of Transportation Statistics' Airline On-Time Performance
 
 The benchmark sizes are the first 1,000 rows (about May 1–2), the first 10,000 (through May 12) and the first 100,000 (through August 20). `data/README.md` has the citation, the columns and how the file was made.
 
-## Working together
-
-First accept your invite. GitHub emails it, or open https://github.com/adainstarks/atc-sim/invitations. Then work on your own branch:
-
-```sh
-git checkout -b kyle/lazy-heap
-# edit src/LazyHeapQueue.h and src/LazyHeapQueue.cpp
-make test && ./atc check
-git add src/LazyHeapQueue.h src/LazyHeapQueue.cpp
-git commit -m "Lazy heap: addFlight and landNext"
-git push -u origin kyle/lazy-heap
-```
-
-Then open a pull request on GitHub, and William merges it. GitHub builds the code and runs the tests on every push; a red X means something broke.
-
-No invite yet? Click **Fork**, push your branch to your fork, and open the pull request from there. The first time, William has to click "Approve and run" before the tests start.
-
-- Edit only your own files. If you need a change to a shared file (`ArrivalQueue.h`, `Simulation.*` or the tests), say so in the group chat first, because it affects everyone.
-- Don't commit build output (`atc`, `test_queues`, `*.o`). `.gitignore` already skips it.
-
 ## AI use
 
-The handout allows AI on this project only, for code, debugging, data preparation, testing and graphing. These rules come with it:
-- **Disclose meaningful AI help.** Fill in the A.I. Disclaimer at the top of each file you write, and add a line to `docs/ai-use-log.md`.
-- **Check what it gives you.** `make test` and `./atc check` must pass.
-- **Be able to explain your part.** Dr. Li can ask any of us about any of it.
-- **Never report a measurement we didn't actually run.**
+The course handout allowed AI on this project, for code, debugging, data preparation, testing and graphing, as long as we disclosed it. Every file with meaningful AI help has an A.I. Disclaimer at the top, and `docs/ai-use-log.md` records who used which tool for what and how we checked it. Every structure had to pass `make test` and `./atc check`, each of us had to be able to explain our own part, and every number in this README comes from a benchmark we actually ran.
 
 ## Repo layout
 
@@ -179,7 +155,8 @@ src/IndexedHeapQueue.h, .cpp  Structure C, research (Pau)
 src/main.cpp                  ./atc demo | check | bench
 tests/test_queues.cpp         unit tests, run on every structure
 scripts/prepare_data.py       rebuilds the data from BTS (not needed: the CSV is committed)
+scripts/plot_results.py       turns results/results.csv into the table and charts (Heidtmann)
 data/                         atl_arrivals.csv, plus a README with the source and columns
-results/                      benchmark output
+results/                      benchmark runs, results table and charts
 docs/ai-use-log.md            our AI disclosure log
 ```
